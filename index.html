@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Advanced Credit Card Detector</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://fonts.googleapis.com/css?family=Roboto:400,700|Montserrat:700" rel="stylesheet">
+  <style>
+    :root {
+      --main-bg: #f2f2f2;
+      --card-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      --card-shadow: 0 6px 24px rgba(0,0,0,0.12);
+      --container-shadow: 0 4px 24px rgba(0,0,0,0.18);
+      --primary: #667eea;
+      --success: #19c37d;
+      --fail: #e74c3c;
+      --dark-bg: #181824;
+      --dark-card: linear-gradient(135deg, #181824 0%, #43396f 100%);
+      --dark-text: #f5f6fa;
+    }
+    body {
+      background: var(--main-bg);
+      min-height: 100vh;
+      margin: 0;
+      font-family: 'Roboto', sans-serif;
+      transition: background 0.3s;
+    }
+    body.dark {
+      background: var(--dark-bg);
+      color: var(--dark-text);
+    }
+    .container {
+      max-width: 420px;
+      margin: 60px auto;
+      background: #fff;
+      padding: 30px 40px 40px 40px;
+      border-radius: 16px;
+      box-shadow: var(--container-shadow);
+      transition: background 0.3s, color 0.3s;
+    }
+    body.dark .container {
+      background: #22223b;
+      color: var(--dark-text);
+    }
+    h1 {
+      text-align: center;
+      font-family: 'Montserrat', sans-serif;
+      margin-bottom: 28px;
+      font-size: 2rem;
+      letter-spacing: 1px;
+      color: #3a3a3a;
+    }
+    body.dark h1 {
+      color: #f5f6fa;
+    }
+    .theme-toggle {
+      float: right;
+      background: none;
+      border: none;
+      font-size: 1.35rem;
+      cursor: pointer;
+      margin-top: 4px;
+      color: #764ba2;
+      transition: color 0.2s;
+    }
+    body.dark .theme-toggle {
+      color: #ffa502;
+    }
+    .credit-card {
+      width: 340px;
+      height: 200px;
+      background: var(--card-gradient);
+      border-radius: 20px;
+      box-shadow: var(--card-shadow);
+      margin: 0 auto 28px auto;
+      position: relative;
+      color: #fff;
+      padding: 24px 28px;
+      box-sizing: border-box;
+      transition: background 0.3s;
+      perspective: 1000px;
+      user-select: none;
+    }
+    body.dark .credit-card {
+      background: var(--dark-card);
+    }
+    .credit-card-inner {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      top: 0; left: 0;
+      transition: transform 0.7s cubic-bezier(.4,2,.3,1), box-shadow 0.3s;
+      transform-style: preserve-3d;
+    }
+    .credit-card.flipped .credit-card-inner {
+      transform: rotateY(180deg);
+    }
+    .credit-card-front, .credit-card-back {
+      width: 100%; height: 100%;
+      position: absolute;
+      top: 0; left: 0;
+      backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .credit-card-back {
+      background: #353353;
+      color: #fff;
+      transform: rotateY(180deg);
+      border-radius: 20px;
+      padding: 24px 28px;
+      font-size: 1rem;
+    }
+    .mag-strip {
+      width: 100%;
+      height: 38px;
+      background: #111;
+      margin: 22px 0 26px 0;
+      border-radius: 6px;
+    }
+    .cvc-label {
+      font-size: 0.78rem;
+      margin-bottom: 2px;
+      color: #bbb;
+    }
+    .cvc-box {
+      background: #fff;
+      color: #111;
+      font-size: 1.2rem;
+      border-radius: 6px;
+      width: 78px;
+      padding: 7px 0 7px 12px;
+      letter-spacing: 2px;
+      margin-bottom: 20px;
+    }
+    .credit-card .type-logo {
+      position: absolute;
+      top: 30px;
+      right: 28px;
+      width: 54px;
+      height: 36px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      transition: background 0.3s;
+    }
+    .credit-card .brand-logo {
+      width: 52px;
+      height: 32px;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.13));
+    }
+    .credit-card .card-number {
+      font-size: 1.3rem;
+      letter-spacing: 2.5px;
+      margin: 40px 0 32px 0;
+      font-family: 'Montserrat', monospace;
+      user-select: none;
+      transition: color 0.2s;
+    }
+    .credit-card .card-details {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.93rem;
+      opacity: 0.93;
+    }
+    .credit-card .label {
+      font-size: 0.7rem;
+      opacity: 0.7;
+      margin-bottom: 2px;
+    }
+    form {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0 18px 0;
+      border-radius: 7px;
+      border: 1px solid #bdbdbd;
+      font-size: 1rem;
+      outline: none;
+      transition: border 0.2s, background 0.2s;
+      background: #f6f7fb;
+      color: #222;
+    }
+    body.dark input[type="text"], body.dark input[type="password"] {
+      background: #26263a;
+      color: #f5f6fa;
+      border: 1px solid #43396f;
+    }
+    input[type="text"]:focus, input[type="password"]:focus {
+      border-color: #667eea;
+      background: #fff;
+    }
+    body.dark input[type="text"]:focus, body.dark input[type="password"]:focus {
+      background: #181824;
+      border-color: #ffa502;
+    }
+    button[type="submit"] {
+      padding: 13px 0;
+      background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      font-size: 1.1rem;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 12px rgba(118,75,162,0.10);
+      transition: background 0.2s;
+      margin-top: 8px;
+    }
+    button[type="submit"]:hover {
+      background: linear-gradient(90deg, #556de6 0%, #593f72 100%);
+    }
+    .result {
+      font-weight: bold;
+      text-align: center;
+      margin-top: 22px;
+      font-size: 1.14rem;
+      min-height: 30px;
+    }
+    .real { color: var(--success);}
+    .fake { color: var(--fail);}
+    .history {
+      margin: 30px 0 0 0;
+      background: #f6f6f8;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.98rem;
+      color: #333;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    body.dark .history {
+      background: #23233a;
+      color: #eee;
+      box-shadow: 0 2px 8px #1a1936;
+    }
+    .history-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #764ba2;
+      letter-spacing: 1px;
+    }
+    .history-list {
+      margin: 0; padding: 0;
+      list-style: none;
+    }
+    .history-list li {
+      margin: 0 0 4px 0;
+      font-family: 'Montserrat', monospace;
+      font-size: 0.98rem;
+    }
+    @media (max-width: 500px) {
+      .container {
+        padding: 14px 3vw 16px 3vw;
+      }
+      .credit-card {
+        width: 95vw;
+        min-width: 0;
+        padding: 16px 6vw;
+        height: 150px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <button class="theme-toggle" id="toggleTheme" aria-label="Toggle dark mode">🌙</button>
+    <h1>Credit Card Detector</h1>
+    <div class="credit-card" id="creditCard" tabindex="0">
+      <div class="credit-card-inner" id="cardInner">
+        <div class="credit-card-front">
+          <div class="type-logo" id="typeLogo">
+            <img id="cardBrandImg" class="brand-logo" src="" alt="Card Type" style="display:none;">
+            <span id="cardTypeIcon">?</span>
+          </div>
+          <div class="card-number" id="displayNumber">•••• •••• •••• ••••</div>
+          <div class="card-details">
+            <div>
+              <div class="label">Card Holder</div>
+              <div id="displayName">YOUR NAME</div>
+            </div>
+            <div>
+              <div class="label">Valid Thru</div>
+              <div id="displayExpiry">MM/YY</div>
+            </div>
+          </div>
+        </div>
+        <div class="credit-card-back">
+          <div class="mag-strip"></div>
+          <div class="cvc-label">CVC/CVV</div>
+          <div class="cvc-box" id="displayCvc">•••</div>
+        </div>
+      </div>
+    </div>
+    <form id="cardForm" autocomplete="off">
+      <input type="text" id="name" maxlength="22" placeholder="Card Holder Name" autocomplete="off">
+      <input type="text" id="cardNumber" maxlength="19" placeholder="Credit Card Number" autocomplete="off" inputmode="numeric">
+      <input type="text" id="expiry" maxlength="5" placeholder="MM/YY" autocomplete="off" inputmode="numeric">
+      <input type="password" id="cvc" maxlength="4" placeholder="CVC / CVV" autocomplete="off" inputmode="numeric">
+      <button type="submit">Check Card</button>
+    </form>
+    <div id="result" class="result"></div>
+    <div class="history" id="history" style="display:none;">
+      <div class="history-title">Recent Checks</div>
+      <ul class="history-list" id="historyList"></ul>
+    </div>
+  </div>
+  <script>
+    // Card Brand Info (SVG logos for premium feel, can be replaced with real img src for production)
+    const cardBrands = [
+      {
+        name: 'Visa',
+        icon: '💳',
+        svg: 'https://upload.wikimedia.org/wikipedia/commons/4/41/Visa_Logo.png',
+        pattern: /^4[0-9]{0,}/,
+        cvcLength: 3
+      },
+      {
+        name: 'MasterCard',
+        icon: '🟪',
+        svg: 'https://upload.wikimedia.org/wikipedia/commons/0/04/Mastercard-logo.png',
+        pattern: /^5[1-5][0-9]{0,}|^(222[1-9]|22[3-9][0-9]|2[3-6][0-9]{2}|27[01][0-9]|2720)[0-9]{0,}/,
+        cvcLength: 3
+      },
+      {
+        name: 'Amex',
+        icon: '🟦',
+        svg: 'https://upload.wikimedia.org/wikipedia/commons/3/30/American_Express_logo_%282018%29.svg',
+        pattern: /^3[47][0-9]{0,}/,
+        cvcLength: 4
+      },
+      {
+        name: 'Discover',
+        icon: '🟧',
+        svg: 'https://upload.wikimedia.org/wikipedia/commons/0/0c/Discover_Card_logo.png',
+        pattern: /^6(?:011|5[0-9]{2})[0-9]{0,}/,
+        cvcLength: 3
+      },
+      {
+        name: 'JCB',
+        icon: '🟩',
+        svg: 'https://upload.wikimedia.org/wikipedia/commons/2/2a/JCB_logo.svg',
+        pattern: /^(?:2131|1800|35)[0-9]{0,}/,
+        cvcLength: 3
+      },
+      {
+        name: 'Diners',
+        icon: '🟥',
+        svg: 'https://upload.wikimedia.org/wikipedia/commons/1/16/Diners_Club_Logo3.svg',
+        pattern: /^3(?:0[0-5]|[68][0-9])[0-9]{0,}/,
+        cvcLength: 3
+      }
+    ];
+    function detectCardBrand(number) {
+      number = number.replace(/\D/g, '');
+      for(const brand of cardBrands) {
+        if(brand.pattern.test(number)) return brand;
+      }
+      return { name: 'Unknown', icon: '❓', svg: '', cvcLength: 3 };
+    }
+    // Luhn Check
+    function luhnCheck(cardNumber) {
+      let arr = (cardNumber + '')
+        .replace(/\D/g, '')
+        .split('')
+        .reverse()
+        .map(x => parseInt(x));
+      let sum = arr
+        .map((num, idx) => idx % 2 ? ((num * 2 > 9) ? num * 2 - 9 : num * 2) : num)
+        .reduce((acc, val) => acc + val, 0);
+      return sum % 10 === 0;
+    }
+    // Format credit card number
+    function formatCardNumber(num, brand) {
+      let raw = num.replace(/\D/g, '').slice(0, brand && brand.name === "Amex" ? 15 : 16);
+      if(brand && brand.name === "Amex") {
+        return raw.replace(/^(\d{4})(\d{6})(\d{0,5})$/, '$1 $2 $3').trim();
+      } else {
+        return raw.replace(/(.{4})/g, '$1 ').trim();
+      }
+    }
+    // Expiry format MM/YY
+    function formatExpiry(val) {
+      let raw = val.replace(/\D/g, '').slice(0, 4);
+      if(raw.length >= 3) return raw.slice(0,2) + '/' + raw.slice(2);
+      return raw;
+    }
+    // Validate expiry date
+    function validExpiry(expiry) {
+      if(!/^\d{2}\/\d{2}$/.test(expiry)) return false;
+      const [mm, yy] = expiry.split('/').map(Number);
+      if(mm < 1 || mm > 12) return false;
+      const now = new Date(), y = now.getFullYear() % 100, m = now.getMonth() + 1;
+      return (yy > y) || (yy === y && mm >= m);
+    }
+    // Mask card number for history
+    function maskCardNumber(num) {
+      num = num.replace(/\D/g, '');
+      if(num.length < 6) return num;
+      return num.slice(0,4) + ' **** **** ' + num.slice(-4);
+    }
+    // --- Live Card UI updates ---
+    const cardNumberInput = document.getElementById('cardNumber');
+    const nameInput = document.getElementById('name');
+    const expiryInput = document.getElementById('expiry');
+    const cvcInput = document.getElementById('cvc');
+    const cardTypeIcon = document.getElementById('cardTypeIcon');
+    const cardBrandImg = document.getElementById('cardBrandImg');
+    const typeLogo = document.getElementById('typeLogo');
+    const displayNumber = document.getElementById('displayNumber');
+    const displayName = document.getElementById('displayName');
+    const displayExpiry = document.getElementById('displayExpiry');
+    const displayCvc = document.getElementById('displayCvc');
+    const card = document.getElementById('creditCard');
+    const cardInner = document.getElementById('cardInner');
+    // Card brand detection and UI
+    function updateCardBrandUI(num) {
+      const brand = detectCardBrand(num);
+      cardTypeIcon.textContent = brand.icon;
+      typeLogo.title = brand.name;
+      if(brand.svg) {
+        cardBrandImg.src = brand.svg;
+        cardBrandImg.style.display = 'inline';
+        cardTypeIcon.style.display = 'none';
+      } else {
+        cardBrandImg.style.display = 'none';
+        cardTypeIcon.style.display = 'inline';
+      }
+      // Dynamic input length for Amex
+      cardNumberInput.maxLength = (brand.name === "Amex") ? 17 : 19;
+      cvcInput.maxLength = brand.cvcLength;
+      return brand;
+    }
+    // Card number
+    cardNumberInput.addEventListener('input', function() {
+      let brand = updateCardBrandUI(this.value);
+      this.value = formatCardNumber(this.value, brand);
+      displayNumber.textContent = this.value.padEnd(brand.name === "Amex" ? 17 : 19, '•');
+    });
+    // Card holder
+    nameInput.addEventListener('input', function() {
+      displayName.textContent = this.value.trim() ? this.value.toUpperCase() : 'YOUR NAME';
+    });
+    // Expiry
+    expiryInput.addEventListener('input', function() {
+      let val = formatExpiry(this.value);
+      this.value = val;
+      displayExpiry.textContent = val || 'MM/YY';
+    });
+    // CVC, flips card if focused
+    cvcInput.addEventListener('input', function() {
+      displayCvc.textContent = this.value.padEnd(this.maxLength, '•');
+    });
+    cvcInput.addEventListener('focus', function() {
+      card.classList.add('flipped');
+    });
+    cvcInput.addEventListener('blur', function() {
+      card.classList.remove('flipped');
+    });
+    // Also flip card if user keys Tab to field
+    cvcInput.addEventListener('keydown', function(e){
+      if(e.key === "Tab") card.classList.add('flipped');
+    });
+    // Flip back on click outside
+    card.addEventListener('focusout', function(){
+      setTimeout(() => card.classList.remove('flipped'), 120);
+    });
+
+    // --- Form Handler ---
+    document.getElementById('cardForm').addEventListener('submit', function(e){
+      e.preventDefault();
+      let name = nameInput.value.trim();
+      let num = cardNumberInput.value.replace(/\D/g, '');
+      let expiry = expiryInput.value;
+      let cvc = cvcInput.value.trim();
+      let resultDiv = document.getElementById('result');
+      let brand = detectCardBrand(num);
+
+      // Validate inputs
+      if(!name) {
+        resultDiv.textContent = "Please enter the card holder's name.";
+        resultDiv.className = "result fake";
+        return;
+      }
+      if(num.length < 13 || num.length > 19) {
+        resultDiv.textContent = "Invalid card length. Definitely fake!";
+        resultDiv.className = "result fake";
+        return;
+      }
+      if(brand.name === "Unknown") {
+        resultDiv.textContent = "Unknown card type. Probably fake!";
+        resultDiv.className = "result fake";
+        return;
+      }
+      if(!luhnCheck(num)) {
+        resultDiv.textContent = "Fake card number! (Fails checksum)";
+        resultDiv.className = "result fake";
+        return;
+      }
+      if(!validExpiry(expiry)) {
+        resultDiv.textContent = "Invalid or expired expiry date!";
+        resultDiv.className = "result fake";
+        return;
+      }
+      if(!/^\d+$/.test(cvc) || cvc.length !== brand.cvcLength) {
+        resultDiv.textContent = `CVC/CVV must be ${brand.cvcLength} digits for ${brand.name}.`;
+        resultDiv.className = "result fake";
+        return;
+      }
+      resultDiv.textContent = `✅ This looks like a real ${brand.name} card!`;
+      resultDiv.className = "result real";
+      saveHistory(name, num, brand, expiry);
+      renderHistory();
+    });
+    // --- History ---
+    function saveHistory(name, num, brand, expiry) {
+      let hist = JSON.parse(localStorage.getItem('checkHistory') || '[]');
+      let entry = {
+        name,
+        masked: maskCardNumber(num),
+        brand: brand.name,
+        expiry
+      };
+      hist.unshift(entry);
+      if(hist.length > 5) hist = hist.slice(0,5);
+      localStorage.setItem('checkHistory', JSON.stringify(hist));
+    }
+    function renderHistory() {
+      let hist = JSON.parse(localStorage.getItem('checkHistory') || '[]');
+      let historyDiv = document.getElementById('history');
+      let historyList = document.getElementById('historyList');
+      if(hist.length === 0) {
+        historyDiv.style.display = "none";
+        return;
+      }
+      historyList.innerHTML = '';
+      hist.forEach(item => {
+        let li = document.createElement('li');
+        li.textContent = `${item.brand}: ${item.masked} (${item.expiry}) - ${item.name}`;
+        historyList.appendChild(li);
+      });
+      historyDiv.style.display = "block";
+    }
+    renderHistory();
+
+    // --- Theme Toggle ---
+    const themeBtn = document.getElementById('toggleTheme');
+    function setTheme(dark) {
+      if(dark) {
+        document.body.classList.add('dark');
+        themeBtn.innerHTML = "☀️";
+      } else {
+        document.body.classList.remove('dark');
+        themeBtn.innerHTML = "🌙";
+      }
+      localStorage.setItem('theme', dark ? 'dark' : 'light');
+    }
+    themeBtn.addEventListener('click', function(){
+      setTheme(!document.body.classList.contains('dark'));
+    });
+    // Load theme on startup
+    (() => {
+      const dark = localStorage.getItem('theme') === 'dark';
+      setTheme(dark);
+    })();
+
+    // --- Accessibility: Keyboard focus on card flips ---
+    card.addEventListener('keydown', function(e){
+      if(e.key === "Enter" || e.key === " ") {
+        card.classList.toggle('flipped');
+      }
+    });
+  </script>
+</body>
+</html>
