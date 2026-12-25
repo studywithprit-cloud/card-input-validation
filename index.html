@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
   <meta charset="UTF-8">
-  <title>Advanced Credit Card Detector</title>
+  <title>Card Format Lab</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link href="https://fonts.googleapis.com/css?family=Roboto:400,700|Montserrat:700" rel="stylesheet">
   <style>
     :root {
       --main-bg: #f2f2f2;
@@ -67,7 +67,7 @@
       color: #ffa502;
     }
     .credit-card {
-      width: 340px;
+      width: min(340px, 100%);
       height: 200px;
       background: var(--card-gradient);
       border-radius: 20px;
@@ -264,23 +264,28 @@
         padding: 14px 3vw 16px 3vw;
       }
       .credit-card {
-        width: 95vw;
+        width: 100%;
         min-width: 0;
         padding: 16px 6vw;
         height: 150px;
       }
+    }
+    * { box-sizing: border-box; }
+    @media(max-width:480px) {
+      .card-number {font-size: 15px; letter-spacing: 1px;}
+      .container {margin: 0 auto; max-width: 100%;}
+      body {margin:0; padding: 10px; height:auto; min-height:100vh;}
     }
   </style>
 </head>
 <body>
   <div class="container">
     <button class="theme-toggle" id="toggleTheme" aria-label="Toggle dark mode">🌙</button>
-    <h1>Credit Card Detector</h1>
+    <h1>Card Format Lab</h1><p>Use fictional examples only. Never enter real payment details.</p>
     <div class="credit-card" id="creditCard" tabindex="0">
       <div class="credit-card-inner" id="cardInner">
         <div class="credit-card-front">
           <div class="type-logo" id="typeLogo">
-            <img id="cardBrandImg" class="brand-logo" src="" alt="Card Type" style="display:none;">
             <span id="cardTypeIcon">?</span>
           </div>
           <div class="card-number" id="displayNumber">•••• •••• •••• ••••</div>
@@ -302,61 +307,51 @@
         </div>
       </div>
     </div>
-    <form id="cardForm" autocomplete="off">
-      <input type="text" id="name" maxlength="22" placeholder="Card Holder Name" autocomplete="off">
-      <input type="text" id="cardNumber" maxlength="19" placeholder="Credit Card Number" autocomplete="off" inputmode="numeric">
-      <input type="text" id="expiry" maxlength="5" placeholder="MM/YY" autocomplete="off" inputmode="numeric">
-      <input type="password" id="cvc" maxlength="4" placeholder="CVC / CVV" autocomplete="off" inputmode="numeric">
-      <button type="submit">Check Card</button>
+    <form id="cardForm" method="post" autocomplete="off">
+      <input type="text" aria-label="Sample name" id="name" maxlength="22" placeholder="Card Holder Name" autocomplete="off">
+      <input type="text" aria-label="Test number" id="cardNumber" maxlength="19" placeholder="Credit Card Number" autocomplete="off" inputmode="numeric">
+      <input type="text" aria-label="Expiration month and year" id="expiry" maxlength="5" placeholder="MM/YY" autocomplete="off" inputmode="numeric">
+      <input type="password" aria-label="Test security code" id="cvc" maxlength="4" placeholder="CVC / CVV" autocomplete="off" inputmode="numeric">
+      <button type="submit">Check format</button>
     </form>
-    <div id="result" class="result"></div>
-    <div class="history" id="history" style="display:none;">
-      <div class="history-title">Recent Checks</div>
-      <ul class="history-list" id="historyList"></ul>
-    </div>
+    <div role="status" id="result" class="result"></div>
+
   </div>
   <script>
-    // Card Brand Info (SVG logos for premium feel, can be replaced with real img src for production)
     const cardBrands = [
       {
         name: 'Visa',
         icon: '💳',
-        svg: 'https://upload.wikimedia.org/wikipedia/commons/4/41/Visa_Logo.png',
         pattern: /^4[0-9]{0,}/,
         cvcLength: 3
       },
       {
         name: 'MasterCard',
         icon: '🟪',
-        svg: 'https://upload.wikimedia.org/wikipedia/commons/0/04/Mastercard-logo.png',
         pattern: /^5[1-5][0-9]{0,}|^(222[1-9]|22[3-9][0-9]|2[3-6][0-9]{2}|27[01][0-9]|2720)[0-9]{0,}/,
         cvcLength: 3
       },
       {
         name: 'Amex',
         icon: '🟦',
-        svg: 'https://upload.wikimedia.org/wikipedia/commons/3/30/American_Express_logo_%282018%29.svg',
         pattern: /^3[47][0-9]{0,}/,
         cvcLength: 4
       },
       {
         name: 'Discover',
         icon: '🟧',
-        svg: 'https://upload.wikimedia.org/wikipedia/commons/0/0c/Discover_Card_logo.png',
         pattern: /^6(?:011|5[0-9]{2})[0-9]{0,}/,
         cvcLength: 3
       },
       {
         name: 'JCB',
         icon: '🟩',
-        svg: 'https://upload.wikimedia.org/wikipedia/commons/2/2a/JCB_logo.svg',
         pattern: /^(?:2131|1800|35)[0-9]{0,}/,
         cvcLength: 3
       },
       {
         name: 'Diners',
         icon: '🟥',
-        svg: 'https://upload.wikimedia.org/wikipedia/commons/1/16/Diners_Club_Logo3.svg',
         pattern: /^3(?:0[0-5]|[68][0-9])[0-9]{0,}/,
         cvcLength: 3
       }
@@ -403,11 +398,11 @@
       const now = new Date(), y = now.getFullYear() % 100, m = now.getMonth() + 1;
       return (yy > y) || (yy === y && mm >= m);
     }
-    // Mask card number for history
+    // Mask card number for preview
     function maskCardNumber(num) {
       num = num.replace(/\D/g, '');
-      if(num.length < 6) return num;
-      return num.slice(0,4) + ' **** **** ' + num.slice(-4);
+      if(num.length < 5) return '•'.repeat(num.length);
+      return '•••• •••• •••• ' + num.slice(-4);
     }
     // --- Live Card UI updates ---
     const cardNumberInput = document.getElementById('cardNumber');
@@ -415,7 +410,6 @@
     const expiryInput = document.getElementById('expiry');
     const cvcInput = document.getElementById('cvc');
     const cardTypeIcon = document.getElementById('cardTypeIcon');
-    const cardBrandImg = document.getElementById('cardBrandImg');
     const typeLogo = document.getElementById('typeLogo');
     const displayNumber = document.getElementById('displayNumber');
     const displayName = document.getElementById('displayName');
@@ -428,14 +422,7 @@
       const brand = detectCardBrand(num);
       cardTypeIcon.textContent = brand.icon;
       typeLogo.title = brand.name;
-      if(brand.svg) {
-        cardBrandImg.src = brand.svg;
-        cardBrandImg.style.display = 'inline';
-        cardTypeIcon.style.display = 'none';
-      } else {
-        cardBrandImg.style.display = 'none';
-        cardTypeIcon.style.display = 'inline';
-      }
+      cardTypeIcon.textContent = brand.name;
       // Dynamic input length for Amex
       cardNumberInput.maxLength = (brand.name === "Amex") ? 17 : 19;
       cvcInput.maxLength = brand.cvcLength;
@@ -445,7 +432,7 @@
     cardNumberInput.addEventListener('input', function() {
       let brand = updateCardBrandUI(this.value);
       this.value = formatCardNumber(this.value, brand);
-      displayNumber.textContent = this.value.padEnd(brand.name === "Amex" ? 17 : 19, '•');
+      displayNumber.textContent = maskCardNumber(this.value);
     });
     // Card holder
     nameInput.addEventListener('input', function() {
@@ -459,7 +446,7 @@
     });
     // CVC, flips card if focused
     cvcInput.addEventListener('input', function() {
-      displayCvc.textContent = this.value.padEnd(this.maxLength, '•');
+      displayCvc.textContent = '•'.repeat(this.maxLength);
     });
     cvcInput.addEventListener('focus', function() {
       card.classList.add('flipped');
@@ -493,17 +480,17 @@
         return;
       }
       if(num.length < 13 || num.length > 19) {
-        resultDiv.textContent = "Invalid card length. Definitely fake!";
+        resultDiv.textContent = "Check the number of digits.";
         resultDiv.className = "result fake";
         return;
       }
       if(brand.name === "Unknown") {
-        resultDiv.textContent = "Unknown card type. Probably fake!";
+        resultDiv.textContent = "This card pattern is unsupported.";
         resultDiv.className = "result fake";
         return;
       }
       if(!luhnCheck(num)) {
-        resultDiv.textContent = "Fake card number! (Fails checksum)";
+        resultDiv.textContent = "Number fails the checksum.";
         resultDiv.className = "result fake";
         return;
       }
@@ -517,41 +504,11 @@
         resultDiv.className = "result fake";
         return;
       }
-      resultDiv.textContent = `✅ This looks like a real ${brand.name} card!`;
+      resultDiv.textContent = `Format checks pass for ${brand.name} card. Account unverified.`;
       resultDiv.className = "result real";
-      saveHistory(name, num, brand, expiry);
-      renderHistory();
+      cvcInput.value = "";
+      displayCvc.textContent = "•••";
     });
-    // --- History ---
-    function saveHistory(name, num, brand, expiry) {
-      let hist = JSON.parse(localStorage.getItem('checkHistory') || '[]');
-      let entry = {
-        name,
-        masked: maskCardNumber(num),
-        brand: brand.name,
-        expiry
-      };
-      hist.unshift(entry);
-      if(hist.length > 5) hist = hist.slice(0,5);
-      localStorage.setItem('checkHistory', JSON.stringify(hist));
-    }
-    function renderHistory() {
-      let hist = JSON.parse(localStorage.getItem('checkHistory') || '[]');
-      let historyDiv = document.getElementById('history');
-      let historyList = document.getElementById('historyList');
-      if(hist.length === 0) {
-        historyDiv.style.display = "none";
-        return;
-      }
-      historyList.innerHTML = '';
-      hist.forEach(item => {
-        let li = document.createElement('li');
-        li.textContent = `${item.brand}: ${item.masked} (${item.expiry}) - ${item.name}`;
-        historyList.appendChild(li);
-      });
-      historyDiv.style.display = "block";
-    }
-    renderHistory();
 
     // --- Theme Toggle ---
     const themeBtn = document.getElementById('toggleTheme');
@@ -563,14 +520,14 @@
         document.body.classList.remove('dark');
         themeBtn.innerHTML = "🌙";
       }
-      localStorage.setItem('theme', dark ? 'dark' : 'light');
+
     }
     themeBtn.addEventListener('click', function(){
       setTheme(!document.body.classList.contains('dark'));
     });
     // Load theme on startup
     (() => {
-      const dark = localStorage.getItem('theme') === 'dark';
+      const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
       setTheme(dark);
     })();
 

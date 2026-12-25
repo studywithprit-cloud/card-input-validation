@@ -1,25 +1,9 @@
-# Card Input Validation Demo
+# Card Format Lab
 
-Explore how a checkout form formats a number, checks its checksum and validates an expiry date.
+An offline input-format exercise. Open index.html and use fictional test data only. It checks sample issuer prefixes, the Luhn checksum, month and year, and security-code length. A pass says nothing about account existence, funds or fraud.
 
-**HTML · CSS · JavaScript**
+The preview masks the number and security code. Successful submission clears the code. The app makes no external requests and saves no check history. Earlier versions may have left checkHistory in site storage. Clear that key in your browser if you want to remove old entries.
 
-## How it works
+## Check the demo
 
-The browser detects likely card brands, runs the Luhn check and displays a masked value. The interface also stores a check history and theme preference locally.
-
-## Run locally
-
-Run this command from the project folder, then open [index.html](http://127.0.0.1:8080/index.html).
-
-```powershell
-python -m http.server 8080 --bind 127.0.0.1
-```
-
-## What to check
-
-Use payment-provider test numbers only. Change one digit and compare the validation result. Try an expired date and then clear the site data.
-
-## Scope and limitations
-
-A checksum cannot establish account ownership, available funds or fraud risk. Never enter a real card number into this demo.
+Use a fictional name, a payment provider test number, a future MM/YY and a dummy code. Change the last digit to exercise the checksum error. Try an invalid month. Inspect the network and storage panels to confirm no submissions leave the page.
