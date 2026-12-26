@@ -313,6 +313,7 @@
       <input type="text" aria-label="Expiration month and year" id="expiry" maxlength="5" placeholder="MM/YY" autocomplete="off" inputmode="numeric">
       <input type="password" aria-label="Test security code" id="cvc" maxlength="4" placeholder="CVC / CVV" autocomplete="off" inputmode="numeric">
       <button type="submit">Check format</button>
+      <button type="button" id="clearDemo">Clear test data</button>
     </form>
     <div role="status" id="result" class="result"></div>
 
@@ -509,6 +510,20 @@
       cvcInput.value = "";
       displayCvc.textContent = "•••";
     });
+
+    function clearDemo() {
+      for (const field of [cardNumberInput, nameInput, expiryInput, cvcInput]) {
+        field.value = '';
+        field.dispatchEvent(new Event('input'));
+      }
+      card.classList.remove('flipped');
+      document.getElementById('result').textContent = '';
+    }
+    document.getElementById('clearDemo').onclick = () => {
+      clearDemo();
+      nameInput.focus();
+    };
+    window.addEventListener('pagehide', clearDemo);
 
     // --- Theme Toggle ---
     const themeBtn = document.getElementById('toggleTheme');

@@ -7,3 +7,7 @@ The preview masks the number and security code. Successful submission clears the
 ## Check the demo
 
 Use a fictional name, a payment provider test number, a future MM/YY and a dummy code. Change the last digit to exercise the checksum error. Try an invalid month. Inspect the network and storage panels to confirm no submissions leave the page.
+
+## Local checks
+
+Clear test data resets the preview and all inputs. Leaving the page also clears them. The page blocks network requests and form submission with a content security policy. Only use fictional examples.
